@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFind – Smart Campus Lost &amp; Found Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Theme ---------- */
+:root{--navy:#0c2340;--teal:#0f766e;--mint:#5eead4;--bg:#f1f6f8;--line:#d5e0e7;--muted:#526479;--lost:#b4432f}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font:16px/1.6 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--navy)}
+h1,h2,h3,.num,.brand{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+h2{font-size:1.9rem;margin-bottom:6px}
+.wrap{width:min(1120px,92%);margin:auto}
+section{padding:56px 0}
+.sub{color:var(--muted);margin-bottom:24px;max-width:65ch}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+/* ---------- Navigation and hero ---------- */
+header{position:sticky;top:0;z-index:5;background:var(--navy)}
+nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 0}
+nav a{color:#fff;text-decoration:none;margin-right:18px;font-weight:600}
+nav a:hover{color:var(--mint)}
+.brand{font-size:1.4rem;color:var(--mint)}
+.hero{background:var(--navy);color:#fff;padding:64px 0 90px}
+.hero h1{font-size:clamp(2.3rem,6vw,4.2rem);max-width:15ch}
+.hero p{max-width:55ch;margin:18px 0 28px;color:#cfe0ee}
+.btn{font:600 1rem Figtree,system-ui,sans-serif;border:2px solid var(--teal);background:var(--teal);color:#fff;padding:11px 20px;border-radius:8px;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px #0c234033}
+.btn.alt{background:#fff;color:var(--navy);border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+/* ---------- Statistics ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-44px}
+.stat{background:#fff;border-radius:14px;padding:20px;border-bottom:5px solid var(--teal);box-shadow:0 10px 30px #0c23401a}
+.num{font-size:2.6rem;display:block}
+/* ---------- Item cards, shaped like luggage tags ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.tag{position:relative;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:36px 14px 14px 14px;padding:20px;cursor:pointer;transition:transform .2s,box-shadow .2s;overflow-wrap:anywhere}
+.tag::after{content:"";position:absolute;top:15px;right:16px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid #94a9bb}
+.tag:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 14px 28px #0c234022}
+.tag span{display:block;color:var(--muted)}
+.tag .icon{font-size:2rem}
+.tag .badge{display:inline-block}
+.badge{font-weight:600;font-size:.85rem;padding:2px 12px;border-radius:99px;background:#d7f5ee;color:#0f5f58!important}
+.badge.Lost{background:#fde5df;color:var(--lost)!important}
+.empty{grid-column:1/-1;text-align:center;padding:40px;border:2px dashed #9fb4c5;border-radius:16px;background:#fff}
+/* ---------- Forms ---------- */
+.panel{background:#fff;border-radius:18px;padding:26px;border:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.full{grid-column:1/-1}
+label{font-weight:600;display:block}
+input,select,textarea{width:100%;font:inherit;color:var(--navy);padding:10px 12px;border:1px solid #9fb4c5;border-radius:8px;background:#fff}
+[aria-invalid=true]{border-color:var(--lost);background:#fff6f4}
+.err{color:var(--lost);font-size:.88rem;display:block;min-height:1.2em}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+/* ---------- Design thinking, footer, overlays ---------- */
+ol{list-style:none;counter-reset:s;border-left:3px solid var(--teal)}
+ol li{counter-increment:s;padding:0 0 22px 24px}
+ol h3::before{content:counter(s) ". "}
+footer{background:var(--navy);color:#cfe0ee;padding:32px 0}
+dialog{margin:auto;width:min(520px,92%);border:0;border-radius:18px;padding:26px;color:var(--navy);overflow-wrap:anywhere}
+dialog::backdrop{background:#0c2340b3}
+dt{font-weight:600;margin-top:10px}
+#toast{position:fixed;right:16px;bottom:16px;max-width:calc(100% - 32px);padding:14px 20px;border-radius:10px;color:#fff;background:var(--teal);font-weight:600;opacity:0;visibility:hidden;transition:.3s;z-index:9}
+#toast.show{opacity:1;visibility:visible}
+#toast.bad{background:var(--lost)}
+@media(max-width:760px){.filters,.fields{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}nav a{margin-right:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main">
+  <span class="brand">🔎 CampusFind</span>
+  <div><a href="#dashboard">Dashboard</a><a href="#report">Report</a><a href="#search">Search</a><a href="#thinking">Design Thinking</a></div>
+</nav></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <h1>Lost it on campus? Let’s get it back.</h1>
+  <p>One shared place for students to report lost belongings, post found items and reach the right person, without digging through WhatsApp groups or visiting every office.</p>
+  <div class="row">
+    <button class="btn" data-report="Lost">Report a lost item</button>
+    <button class="btn alt" data-report="Found">Report a found item</button>
+  </div>
+</div></div>
+
+<div class="wrap" id="dashboard">
+  <div class="stats" aria-live="polite">
+    <div class="stat"><span class="num" id="total">0</span>Total reports</div>
+    <div class="stat"><span class="num" id="lost">0</span>Lost items</div>
+    <div class="stat"><span class="num" id="found">0</span>Found items</div>
+  </div>
+  <section><h2>Recently reported</h2><p class="sub">The four newest reports. Select a tag to see details.</p><div class="grid" id="recent"></div></section>
+</div>
+
+<section class="wrap" id="report">
+  <h2 id="formTitle">Report a lost item</h2>
+  <p class="sub">All fields are required. Your contact detail will be visible to people viewing the report. Reports are saved in this browser only.</p>
+  <form class="panel" id="form" novalidate>
+    <div class="row" role="group" aria-label="Report type">
+      <button type="button" class="btn" data-type="Lost" aria-pressed="true">I lost something</button>
+      <button type="button" class="btn alt" data-type="Found" aria-pressed="false">I found something</button>
+    </div>
+    <div class="fields">
+      <div><label for="name">Item name</label><input id="name" maxlength="60"><span class="err"></span></div>
+      <div><label for="category">Category</label><select id="category"><option value="">Choose a category</option></select><span class="err"></span></div>
+      <div class="full"><label for="description">Description</label><textarea id="description" rows="3" maxlength="400" placeholder="Colour, brand, marks. Keep one detail private to verify the owner."></textarea><span class="err"></span></div>
+      <div><label for="location" id="locLabel">Where was it lost?</label><input id="location" maxlength="80"><span class="err"></span></div>
+      <div><label for="date" id="dateLabel">Date lost</label><input id="date" type="date"><span class="err"></span></div>
+      <div class="full"><label for="contact">Contact (email or phone number)</label><input id="contact" maxlength="80"><span class="err"></span></div>
+    </div>
+    <div class="row"><button class="btn" type="submit">Submit report</button><button class="btn alt" type="reset">Clear form</button></div>
+  </form>
+</section>
+
+<section class="wrap" id="search">
+  <h2>Search reports</h2><p class="sub">Combine any of the filters below.</p>
+  <div class="filters">
+    <div><label for="qName">Item name</label><input id="qName" type="search"></div>
+    <div><label for="qType">Status</label><select id="qType"><option value="">Lost and found</option><option>Lost</option><option>Found</option></select></div>
+    <div><label for="qCat">Category</label><select id="qCat"><option value="">All categories</option></select></div>
+    <div><label for="qLoc">Location</label><input id="qLoc" type="search"></div>
+  </div>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:16px"><span id="count" aria-live="polite"></span><button class="btn alt" id="clear">Clear filters</button></div>
+  <div class="grid" id="results"></div>
+</section>
+
+<section class="wrap" id="thinking">
+  <h2>Our Design Thinking process</h2><p class="sub">How a common campus frustration became this prototype.</p>
+  <ol>
+    <li><h3>Empathize</h3><p>Losing an ID card, notes or a USB drive causes stress, missed access and replacement costs. Students often don’t know whom to ask.</p></li>
+    <li><h3>Define</h3><p>Students lack one central lost-and-found platform. Information is scattered across chat groups, classrooms and offices.</p></li>
+    <li><h3>Ideate</h3><p>We considered notice boards, a chat group and a web portal. A searchable portal keeps reports organised and easy to filter.</p></li>
+    <li><h3>Prototype</h3><p>CampusFind is an interactive website with reporting forms, a dashboard, search and item details.</p></li>
+    <li><h3>Test</h3><p>Ask students to report an item, find it by search and filter by status. Note where they hesitate, then improve those steps.</p></li>
+  </ol>
+  <div class="panel"><h3>Project description and expected impact</h3><p>CampusFind is a lost-and-found portal prototype for college communities. We expect it to shorten search time, return more belongings, reduce repeat enquiries at offices and encourage students to help one another. These are goals to measure during testing, not proven results.</p></div>
+</section>
+</main>
+<footer><div class="wrap">CampusFind, a Design Thinking college project. Verify ownership and meet in a public campus spot before handing over an item.</div></footer>
+
+<dialog id="dialog" aria-labelledby="dTitle">
+  <h2 id="dTitle"></h2><span class="badge" id="dBadge"></span>
+  <dl id="dList"></dl>
+  <div class="row" style="margin-top:20px"><button class="btn" id="copy">Copy contact</button><button class="btn alt" id="close">Close</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const KEY = "campusfind.reports";
+const CATS = {"ID & Cards":"🪪","Books & Notes":"📚","Electronics":"🎧","Bottles":"🧴","Bags":"🎒","Accessories":"⌚","Other":"📦"};
+const FIELDS = ["name","category","description","location","date","contact"];
+const $ = id => document.getElementById(id);
+let type = "Lost", current = null, toastTimer;
+
+/* ---------- Sample data (fictional contacts) ---------- */
+const samples = [
+  ["Found","College ID card","ID & Cards","ID card with a blue lanyard.","Central Library","2026-12-22"],
+  ["Lost","Wireless earphones","Electronics","White case with a small scratch on the lid.","Canteen","2026-12-21"],
+  ["Found","Steel water bottle","Bottles","Silver, one litre, with a mountain sticker.","Seminar Hall","2026-12-19"],
+  ["Lost","Data Structures textbook","Books & Notes","Yellow highlights in the first three chapters.","Block B, Room 204","2026-12-18"],
+  ["Lost","32 GB USB drive","Electronics","Black and red, on a key ring.","Computer Lab 2","2026-12-16"]
+].map((s,i) => ({type:s[0],name:s[1],category:s[2],description:s[3],location:s[4],date:s[5],contact:`demo${i+1}@example.com`,created:5-i,sample:true}));
+
+/* ---------- Storage: only user reports are saved ---------- */
+function load(){
+  try{
+    const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(data) ? data.filter(r => r && ["Lost","Found"].includes(r.type) && FIELDS.every(f => typeof r[f] === "string")) : [];
+  }catch(e){ return []; }
+}
+let mine = load();
+const all = () => [...mine, ...samples].sort((a,b) => b.created - a.created);
+
+/* ---------- Rendering: textContent only, so input is never run as HTML ---------- */
+function el(tag, text, cls){
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if(cls) node.className = cls;
+  return node;
+}
+function card(r){
+  const b = el("button","","tag");
+  b.type = "button";
+  b.append(el("span",CATS[r.category] || "📦","icon"), el("span",r.type,"badge "+r.type), el("h3",r.name),
+    el("span",r.category + (r.sample ? " (sample)" : "")), el("span","📍 "+r.location), el("span","🗓 "+r.date));
+  b.onclick = () => openItem(r);
+  return b;
+}
+function fill(box, list, message){
+  box.replaceChildren(...list.map(card));
+  if(!list.length) box.append(el("div","🧭 "+message,"empty"));
+}
+function search(){
+  const has = (value, id) => value.toLowerCase().includes($(id).value.trim().toLowerCase());
+  const list = all().filter(r => has(r.name,"qName") && has(r.location,"qLoc") &&
+    (!$("qType").value || r.type === $("qType").value) && (!$("qCat").value || r.category === $("qCat").value));
+  fill($("results"), list, "No items match. Clear the filters or report the item above.");
+  $("count").textContent = `${list.length} ${list.length === 1 ? "item" : "items"} shown`;
+}
+function render(){
+  const list = all();
+  $("total").textContent = list.length;
+  $("lost").textContent = list.filter(r => r.type === "Lost").length;
+  $("found").textContent = list.filter(r => r.type === "Found").length;
+  fill($("recent"), list.slice(0,4), "No reports yet.");
+  search();
+}
+
+/* ---------- Item details ---------- */
+function openItem(r){
+  current = r;
+  $("dTitle").textContent = r.name;
+  $("dBadge").textContent = r.type;
+  $("dBadge").className = "badge " + r.type;
+  $("dList").replaceChildren(...[["Category",r.category],["Description",r.description],["Location",r.location],["Date",r.date],["Contact",r.contact]]
+    .flatMap(([k,v]) => [el("dt",k), el("dd",v)]));
+  $("dialog").showModal();
+}
+$("close").onclick = () => $("dialog").close();
+$("copy").onclick = async () => {
+  $("dialog").close();
+  try{ await navigator.clipboard.writeText(current.contact); toast("Contact copied"); }
+  catch(e){ toast("Couldn’t copy. Open the item and copy it by hand.", true); }
+};
+
+/* ---------- Form ---------- */
+function toast(message, bad){
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").className = "show" + (bad ? " bad" : "");
+  toastTimer = setTimeout(() => $("toast").className = "", 4000);
+}
+function setType(t){
+  type = t;
+  document.querySelectorAll("[data-type]").forEach(b => {
+    const on = b.dataset.type === t;
+    b.className = on ? "btn" : "btn alt";
+    b.setAttribute("aria-pressed", on);
+  });
+  $("formTitle").textContent = `Report a ${t.toLowerCase()} item`;
+  $("locLabel").textContent = `Where was it ${t.toLowerCase()}?`;
+  $("dateLabel").textContent = "Date " + t.toLowerCase();
+}
+function today(){
+  const d = new Date();
+  return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function problem(id, v){
+  if(!v) return "Please fill in this field.";
+  if(id === "name" && v.length < 3) return "Use at least 3 characters.";
+  if(id === "description" && v.length < 10) return "Use at least 10 characters.";
+  if(id === "date" && v > today()) return "The date can’t be in the future.";
+  if(id === "contact" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !/^\+?\d{10,13}$/.test(v.replace(/[\s-]/g,"")))
+    return "Enter a valid email or a 10 to 13 digit phone number.";
+  return "";
+}
+function mark(id, message){
+  $(id).setAttribute("aria-invalid", !!message);
+  $(id).nextElementSibling.textContent = message;
+}
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const report = {type, created:Date.now()};
+  let first = null;
+  FIELDS.forEach(id => {
+    report[id] = $(id).value.trim();
+    const message = problem(id, report[id]);
+    mark(id, message);
+    if(message && !first) first = $(id);
+  });
+  if(first){ first.focus(); return toast("Please fix the highlighted fields.", true); }
+  mine.unshift(report);
+  let saved = true;
+  try{ localStorage.setItem(KEY, JSON.stringify(mine)); }catch(err){ saved = false; }
+  e.target.reset();
+  clearFilters();
+  render();
+  toast(saved ? "Report submitted and saved" : "Report added, but this browser blocked saving. It will be lost on reload.", !saved);
+  $("dashboard").scrollIntoView();
+};
+$("form").onreset = () => FIELDS.forEach(id => mark(id, ""));
+
+/* ---------- Start-up ---------- */
+function clearFilters(){ ["qName","qType","qCat","qLoc"].forEach(id => $(id).value = ""); search(); }
+Object.keys(CATS).forEach(c => { $("category").add(new Option(c,c)); $("qCat").add(new Option(c,c)); });
+["qName","qType","qCat","qLoc"].forEach(id => $(id).addEventListener("input", search));
+$("clear").onclick = clearFilters;
+document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => setType(b.dataset.type));
+document.querySelectorAll("[data-report]").forEach(b => b.onclick = () => {
+  setType(b.dataset.report);
+  $("report").scrollIntoView();
+  $("name").focus({preventScroll:true});
+});
+$("date").max = today();
+render();
+</script>
+</body>
+</html>
